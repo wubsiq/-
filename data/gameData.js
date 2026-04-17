@@ -14,7 +14,7 @@ export const BASE_HAND_MULTIPLIERS = {
   '顺子': 5, '同花': 6, '葫芦': 7, '四条': 8, '同花顺': 10
 };
 
-export const ROUND_REQUIREMENTS = [150, 300, 600, 1200, 6000, 12000, 96000, 192000, 384000, 768000, 1536000];
+export const ROUND_REQUIREMENTS = [150, 300, 600, 1200, 6000, 12000, 96000, 192000, 384000, 768000, 1536000, 3000000];
 
 export const ITEM_TEMPLATES = [
   // 点数提升道具

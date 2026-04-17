@@ -4,6 +4,10 @@ import { getGameState, saveGameState } from '../utils/stateManager.js';
 import { BASE_HAND_MULTIPLIERS, RANKS, ROUND_REQUIREMENTS, GAME_CONFIG } from '../data/gameData.js';
 import { renderPlayerHand, updateSelectedCardsUI, showToast } from './playerHand.js';
 import { updatePreCalculationUI } from './preCalculation.js';
+// 导入Boss关组件
+import { startBossBattle } from './bossBattle.js';
+// 导入关卡进度系统
+import { progressSystem } from './levelProgress.js';
 
 // 获取小局数（根据是否拥有苟延残喘道具）
 export function getSubroundsPerRound(gameState) {
@@ -155,7 +159,22 @@ export function confirmSelectedCards() {
       if (gameState.currentRound === totalRounds) {
         setTimeout(() => showGameResult(true, gameState.totalScore), 1000);
       } else {
-        document.getElementById('next-round').classList.remove('hidden');
+        // 显示Boss关前的确认按钮
+        const nextRoundBtn = document.getElementById('next-round');
+        if (nextRoundBtn) {
+          nextRoundBtn.classList.remove('hidden');
+          nextRoundBtn.textContent = '进入下一大局';
+          nextRoundBtn.onclick = () => {
+            // 直接进入下一大局，暂时关闭Boss关
+            gameState.currentRound++;
+            gameState.currentSubround = 1;
+            saveGameState(gameState);
+            showToast(`进入第${gameState.currentRound}大局！`, 'success');
+            if (typeof initGamePage === 'function') {
+              initGamePage();
+            }
+          };
+        }
         showToast(`第${gameState.currentRound}大局完成！累计积分：${gameState.totalScore}`, 'success');
       }
     } else {
@@ -164,10 +183,18 @@ export function confirmSelectedCards() {
       if (gameState.currentRound === totalRounds) {
         setTimeout(() => showGameResult(false, gameState.totalScore, gameState.currentRound, gameState.totalScore, required), 1000);
       } else {
-        // 显示失败信息，不允许进入下一局
+        // 显示失败按钮
+        const nextRoundBtn = document.getElementById('next-round');
+        if (nextRoundBtn) {
+          nextRoundBtn.classList.remove('hidden');
+          nextRoundBtn.textContent = '计算积分中：积分不通过';
+          nextRoundBtn.onclick = () => {
+            // 显示游戏结果
+            showGameResult(false, gameState.totalScore, gameState.currentRound, gameState.totalScore, required);
+          };
+        }
+        // 显示失败信息
         showToast(`第${gameState.currentRound}大局未完成！累计积分：${gameState.totalScore}（未达到${required}分要求）`, 'error');
-        // 3秒后显示游戏结果
-        setTimeout(() => showGameResult(false, gameState.totalScore, gameState.currentRound, gameState.totalScore, required), 3000);
       }
     }
   } else {
@@ -250,11 +277,17 @@ export function nextRound() {
   saveGameState(gameState);
   
   // 更新UI
-  document.getElementById('current-round').textContent = gameState.currentRound;
-  document.getElementById('current-subround').textContent = `第${gameState.currentSubround}小局`;
-  document.getElementById('required-score').textContent = ROUND_REQUIREMENTS[gameState.currentRound - 1];
-  document.getElementById('round-label').textContent = gameState.currentRound;
-  document.getElementById('next-round-number').textContent = gameState.currentRound + 1 > 8 ? '8' : gameState.currentRound + 1;
+  const currentRoundEl = document.getElementById('current-round');
+  const currentSubroundEl = document.getElementById('current-subround');
+  const requiredScoreEl = document.getElementById('required-score');
+  const roundLabelEl = document.getElementById('round-label');
+  const nextRoundNumberEl = document.getElementById('next-round-number');
+  
+  if (currentRoundEl) currentRoundEl.textContent = gameState.currentRound;
+  if (currentSubroundEl) currentSubroundEl.textContent = `第${gameState.currentSubround}小局`;
+  if (requiredScoreEl) requiredScoreEl.textContent = ROUND_REQUIREMENTS[gameState.currentRound - 1];
+  if (roundLabelEl) roundLabelEl.textContent = gameState.currentRound;
+  if (nextRoundNumberEl) nextRoundNumberEl.textContent = gameState.currentRound + 1 > 8 ? '8' : gameState.currentRound + 1;
   
   // 更新当前进度显示（累计总分与当前大局要求的对比）
   const required = ROUND_REQUIREMENTS[gameState.currentRound - 1];
